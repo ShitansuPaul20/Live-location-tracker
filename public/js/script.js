@@ -1,4 +1,32 @@
-const map = L.map("map").setView([0, 0], 18);
+const socket = io()
+
+console.log("huihui")
+
+// Fix: default Leaflet marker icons not loading from CDN
+L.Icon.Default.mergeOptions({
+    iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon-2x.png',
+    iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png',
+    shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
+});
+
+if(navigator.geolocation){
+    navigator.geolocation.watchPosition(function(position) {
+        const {latitude, longitude} = position.coords;
+        socket.emit("send-location", {latitude, longitude});
+    },(err)=>{
+        console.error(err);
+    },
+    {
+        enableHighAccuracy: true,
+        maximumAge: 0,
+        timeout: 5000
+    }
+);
+}
+
+// Fix: don't start at Null Island [0,0] — start at a neutral world view,
+// map will snap to the real location as soon as first coordinates arrive
+const map = L.map("map").setView([20, 0], 2);
 
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: 'Barrackpore'
@@ -30,6 +58,7 @@ socket.on("receive-location", (data) => {
     }
     fitAllMarkers();
 })
+
 
 socket.on("user-disconnected", (id) => {
     if(markers[id]){
